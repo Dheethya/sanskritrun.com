@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>संस्कृतं Run</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box;image-rendering:pixelated;}
+  html,body{overflow:hidden;width:100%;height:100%;}
+  body{background:#5ba3d9;font-family:'Press Start 2P','Courier New',monospace;overflow:hidden;height:100vh;display:flex;flex-direction:column;}
+  nav{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:#5c3317;border-bottom:4px solid #3a1f0a;flex-shrink:0;}
+  nav h1{color:#fff9e6;font-size:10px;letter-spacing:1px;text-shadow:2px 2px #3a1f0a;}
+  nav .tabs{display:flex;gap:4px;}
+  nav .tabs button{padding:5px 10px;border:3px solid #3a1f0a;background:#8b5e3c;color:#fff9e6;font-family:inherit;font-size:8px;cursor:pointer;}
+  nav .tabs button.active,nav .tabs button:hover{background:#d4a054;color:#3a1f0a;}
+  .view{display:none;flex:1;overflow:hidden;}
+  .view.active{display:flex;flex-direction:column;}
+  .gbtn{width:48px;height:48px;background:rgba(0,0,0,0.45);border:3px solid rgba(255,255,255,0.4);border-radius:8px;color:#fff;font-size:20px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none;}
+  .gbtn:active{background:rgba(255,255,255,0.25);}
+  .char-card{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px;border:3px solid #8b5e3c;background:rgba(245,240,220,0.15);cursor:pointer;transition:all 0.15s;}
+  .char-card:hover{background:rgba(245,240,220,0.3);border-color:#d4a054;}
+  .char-card.active{border-color:#d4a054;background:rgba(245,240,220,0.35);box-shadow:0 0 10px rgba(212,160,84,0.5);}
+  .char-preview{image-rendering:pixelated;}
+  #game-wrap{position:relative;flex:1;}
+  canvas{display:block;width:100%;height:100%;}
+  #hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:6px 12px;pointer-events:none;background:rgba(0,0,0,0.3);}
+  #hud span{color:#fff;font-size:7px;text-shadow:1px 1px #000,2px 2px #000;}
+  #level-banner{position:absolute;top:30%;left:50%;transform:translateX(-50%);color:#fff;font-size:14px;opacity:0;pointer-events:none;transition:opacity 0.6s;white-space:nowrap;text-shadow:2px 2px #000,3px 3px #5c3317;}
+  .overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:30;}
+  .overlay.show{display:flex;}
+  #start-screen{background:#5ba3d9;flex-direction:column;align-items:center;justify-content:center;gap:0;}
+  .sign{background:#f5f0dc;border:6px solid #8b5e3c;box-shadow:5px 5px 0 #3a1f0a,-2px -2px 0 #c9a060;padding:22px 36px;text-align:center;margin-bottom:18px;}
+  .sign h1{color:#5c1010;font-size:15px;line-height:1.8;text-shadow:1px 1px #8b3a3a;}
+  .start-btn{background:#4caf50;border:4px solid #2e7d32;color:#fff;font-family:inherit;font-size:9px;padding:10px 22px;cursor:pointer;box-shadow:3px 3px 0 #1b5e20;margin-bottom:10px;}
+  .start-btn:hover{background:#66bb6a;}
+  .tip{color:#fff;font-size:7px;text-shadow:1px 1px #000;background:rgba(0,0,0,0.3);padding:6px 10px;border:2px solid #fff;}
+  #cp-modal{background:rgba(0,0,0,0.65);}
+  .mbox{background:#f5f0dc;border:6px solid #5c3317;box-shadow:6px 6px 0 #3a1f0a;padding:22px 26px;max-width:400px;width:90%;text-align:center;}
+  .mbox .mtitle{font-size:7px;color:#5c3317;margin-bottom:10px;letter-spacing:1px;}
+  .mverb{font-size:28px;color:#5c1010;margin:8px 0 4px;font-family:serif;}
+  .mtense{font-size:12px;color:#3a6e30;margin-bottom:6px;font-family:serif;}
+  .mbox input{width:100%;padding:8px;border:4px solid #5c3317;background:#fff9e6;color:#3a1f0a;font-size:17px;text-align:center;outline:none;font-family:serif;}
+  .mbox input:focus{border-color:#3a6e30;}
+  .mbox .mbtn{margin-top:9px;padding:7px 18px;background:#4caf50;border:3px solid #2e7d32;color:#fff;font-family:inherit;font-size:8px;cursor:pointer;box-shadow:2px 2px 0 #1b5e20;}
+  .mbox .mbtn:hover{background:#66bb6a;}
+  .fb{margin-top:8px;font-size:7px;min-height:14px;}
+  .fg{color:#2e7d32;}.fr{color:#c62828;}
+  #win-screen{background:rgba(0,0,0,0.85);flex-direction:column;gap:10px;text-align:center;}
+  #win-screen h1{color:#f0d080;font-size:16px;text-shadow:2px 2px #000;}
+  #win-screen p{color:#fff9e6;font-size:8px;}
+  #editor-view{overflow-y:auto;background:#2a1505;padding:18px;}
+  #editor-view h2{color:#f0d080;font-size:11px;margin-bottom:5px;}
+  .edesc{color:#8b7060;font-size:7px;margin-bottom:14px;line-height:2;}
+  .stitle{color:#d4a054;font-size:7px;letter-spacing:1px;text-transform:uppercase;margin:18px 0 7px;border-bottom:2px solid #3a1f0a;padding-bottom:4px;}
+  .cpcards{display:flex;flex-direction:column;gap:9px;}
+  .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+  .sitem{background:#1a0c04;border:2px solid #5c3317;padding:9px 11px;display:flex;flex-direction:column;gap:3px;}
+  .sitem label{font-size:6px;color:#8b7060;}
+  .sitem input,.sitem select{padding:5px 7px;background:#0a0503;border:2px solid #5c3317;color:#f5f0dc;font-family:'Courier New',monospace;font-size:11px;outline:none;}
+  .sitem input:focus,.sitem select:focus{border-color:#d4a054;}
+  select option{background:#0a0503;}
+  .abar{display:flex;gap:7px;margin-top:18px;flex-wrap:wrap;align-items:center;}
+  .abar button{padding:7px 14px;border:3px solid #5c3317;font-family:inherit;font-size:7px;cursor:pointer;}
+  .bp{background:#d4a054;color:#3a1f0a;}.bp:hover{background:#e8b870;}
+  .bs{background:#3a1f0a;color:#f5f0dc;}.bs:hover{background:#5c3317;}
+  .bd{background:transparent;color:#c62828;border-color:#c62828;}.bd:hover{background:rgba(198,40,40,0.12);}
+  .smsg{color:#4caf50;font-size:7px;display:none;}.smsg.show{display:inline;}
+  #about-view{overflow-y:auto;background:#2a1505;padding:18px;}
+  #about-view h2{color:#f0d080;font-size:11px;margin-bottom:7px;}
+  #about-view p,#about-view li{color:#f5f0dc;font-size:7px;line-height:2.2;margin-bottom:5px;}
+  #about-view ul{padding-left:14px;}
+  #about-view .code{background:#1a0c04;border:2px solid #5c3317;padding:9px;font-size:7px;color:#d4a054;margin:7px 0;line-height:2.2;}
+  @media(max-width:500px){.sgrid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<nav>
+  <h1>संस्कृतं Run</h1>
+  <div class="tabs">
+    <button class="active" onclick="switchTab('game')">▶ Play</button>
+    <button onclick="switchTab('editor')">✏ Edit</button>
+    <button onclick="switchTab('about')">? About</button>
+    <button onclick="toggleInfo()" style="background:#d4a054;color:#3a1f0a;border-color:#3a1f0a;">ℹ How to Play</button>
+  </div>
+</nav>
+
+<div id="info-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:100;align-items:center;justify-content:center;">
+  <div style="background:#f5f0dc;border:6px solid #5c3317;box-shadow:6px 6px 0 #3a1f0a;padding:24px 28px;max-width:390px;width:90%;font-family:'Press Start 2P','Courier New',monospace;">
+    <div style="font-size:10px;color:#5c3317;margin-bottom:14px;text-align:center;">HOW TO PLAY</div>
+    <ul style="font-size:7px;color:#3a1f0a;line-height:2.6;padding-left:16px;margin:0;">
+      <li>ध्वजं प्रति चलतु, प्रश्नस्य उत्तरं वदतु।</li>
+      <li>उत्तरं ददातु, अग्रिम-स्तरं गच्छतु।</li>
+      <li>नील-राक्षसानां उपरि कूर्दतु।</li>
+      <li>राक्षसानां अन्तः नाणकानि सन्ति।</li>
+      <li>तीक्ष्ण-कण्टकान् त्यजतु।</li>
+      <li>कन्दुकैः सह न मिलतु।</li>
+      <li>Collect all the coins to light up the checkpoint flag. Walk into the flag to answer a Sanskrit question. Answer correctly to advance to the next level. Some coins are hidden inside monsters — jump on top of them to release the coin! Avoid the silver spikes — they restart the level. Dodge the cannonballs fired from cannons.</li>
+    </ul>
+    <div style="text-align:center;margin-top:14px;">
+      <button onclick="toggleInfo()" style="padding:8px 20px;background:#4caf50;border:3px solid #2e7d32;color:#fff;font-family:inherit;font-size:8px;cursor:pointer;">Got it!</button>
+    </div>
+  </div>
+</div>
+
+<div id="game-view" class="view active">
+  <div id="game-wrap">
+    <canvas id="c" tabindex="0" style="outline:none;"></canvas>
+    <div id="hud">
+      <span id="hud-level">Level 1</span>
+      <span id="hud-coins">coins: 0/6</span>
+      <span id="hud-lives"></span>
+    </div>
+    <div id="level-banner"></div>
+    <div id="dpad" style="position:absolute;bottom:12px;left:10px;display:flex;gap:4px;align-items:flex-end;pointer-events:all;z-index:10;">
+      <button class="gbtn" onmousedown="btnDown('ArrowLeft')" onmouseup="btnUp('ArrowLeft')" ontouchstart="e=>{e.preventDefault();btnDown('ArrowLeft')}" ontouchend="btnUp('ArrowLeft')">◀</button>
+      <button class="gbtn" onmousedown="btnDown('ArrowRight')" onmouseup="btnUp('ArrowRight')" ontouchstart="e=>{e.preventDefault();btnDown('ArrowRight')}" ontouchend="btnUp('ArrowRight')">▶</button>
+    </div>
+    <div id="dpad-jump" style="position:absolute;bottom:12px;right:10px;pointer-events:all;z-index:10;">
+      <button class="gbtn" onmousedown="btnDown('Space')" onmouseup="btnUp('Space')" ontouchstart="e=>{e.preventDefault();btnDown('Space')}" ontouchend="btnUp('Space')" style="width:56px;height:56px;font-size:18px;">↑</button>
+    </div>
+    <div class="overlay show" id="start-screen">
+      <div class="sign"><h1>संस्कृतं<br>Run</h1></div>
+      <div style="font-size:8px;color:#5c3317;margin-bottom:10px;">Choose your character!</div>
+      <div id="char-select" style="display:flex;gap:14px;justify-content:center;margin-bottom:14px;">
+        <div class="char-card active" onclick="selectChar(0)" id="cc0"><canvas class="char-preview" id="cp0" width="48" height="64"></canvas></div>
+        <div class="char-card" onclick="selectChar(1)" id="cc1"><canvas class="char-preview" id="cp1" width="48" height="64"></canvas></div>
+        <div class="char-card" onclick="selectChar(2)" id="cc2"><canvas class="char-preview" id="cp2" width="48" height="64"></canvas></div>
+        <div class="char-card" onclick="selectChar(3)" id="cc3"><canvas class="char-preview" id="cp3" width="48" height="64"></canvas></div>
+      </div>
+      <button class="start-btn" onclick="startGame()">▶ START GAME</button>
+      <div class="tip">ARROWS / WASD to move &nbsp;·&nbsp; SPACE / UP to jump</div>
+    </div>
+    <div class="overlay" id="cp-modal">
+      <div class="mbox">
+        <div class="mtitle">⛩ CHECKPOINT — ANSWER TO PROCEED</div>
+        <div class="mverb" id="mverb"></div>
+        <div class="mtense" id="mtense"></div>
+        <input id="mins" type="text" placeholder="Click here, then type in Sanskrit…" autocomplete="off" lang="sa" inputmode="text">
+        <div style="font-size:6px;color:#8b5e3c;margin-top:5px;">Tip: Click the box first, then use your Sanskrit keyboard/extension</div>
+        <br><button class="mbtn" onclick="checkAnswer()">SUBMIT ↵</button>
+        <div class="fb" id="mfb"></div>
+      </div>
+    </div>
+    <div class="overlay" id="win-screen">
+      <div style="font-size:44px;margin-bottom:6px">🎉</div>
+      <h1>शाबाश!</h1>
+      <p>You completed all levels!</p>
+      <p style="color:#d4a054;font-size:7px;margin-top:4px;">Sanskrit verb conjugations mastered.</p>
+      <button style="margin-top:10px;padding:9px 22px;background:#4caf50;border:3px solid #2e7d32;color:#fff;font-family:inherit;font-size:8px;cursor:pointer;" onclick="resetGame()">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<div id="editor-view" class="view">
+  <h2>✏ Verb Bank &amp; Settings</h2>
+  <p class="edesc">Questions are picked randomly from the full verb bank each game.</p>
+  <div class="stitle">Full Verb Bank</div>
+  <div class="cpcards" id="cpcards"></div>
+  <div class="stitle">Game Settings</div>
+  <div class="sgrid">
+    <div class="sitem"><label>Starting Lives</label><input type="number" id="sl" min="1" max="9" value="3"></div>
+    <div class="sitem"><label>Attempts before showing answer</label><input type="number" id="sa" min="1" max="10" value="3"></div>
+    <div class="sitem"><label>Player Speed</label>
+      <select id="ss"><option value="3">Slow</option><option value="4" selected>Normal</option><option value="5">Fast</option><option value="6">Very Fast</option></select></div>
+    <div class="sitem"><label>Enemy Speed</label>
+      <select id="se"><option value="0.5">Easy</option><option value="1" selected>Normal</option><option value="1.8">Hard</option><option value="2.5">Very Hard</option></select></div>
+  </div>
+  <div class="abar">
+    <button class="bp" onclick="saveEdits()">💾 Save &amp; Apply</button>
+    <button class="bs" onclick="switchTab('game')">▶ Go Play</button>
+    <button class="bd" onclick="resetDefaults()">↺ Reset Defaults</button>
+    <span class="smsg" id="smsg">✓ Saved!</span>
+  </div>
+</div>
+
+<div id="about-view" class="view">
+  <h2>About संस्कृतं Run</h2>
+  <p>संस्कृत-क्रीडा अस्ति। एतां क्रीडां क्रीडित्वा, क्रियापदानि स्मरतु। A Sanskrit learning platformer. Run through 5 worlds and answer verb conjugation puzzles at each checkpoint!</p>
+  <p><strong style="color:#d4a054">Controls:</strong></p>
+  <ul><li>Move: Arrow keys or WASD</li><li>Jump: Space, W, or Up</li></ul>
+</div>
+
+<script>
+const VERB_BANK = [
+  {present:'गच्छति', meaning:'Go',       past:'गतवान्',        future:'गमिष्यति',       ktva:'गत्वा',          tumun:'गन्तुम्'},
+  {present:'आगच्छति',meaning:'Come',     past:'आगतवान्',       future:'आगमिष्यति',      ktva:'आगत्य',          tumun:'आगन्तुम्'},
+  {present:'उपविशति',meaning:'Sit down', past:'उपविष्टवान्',   future:'उपवेक्ष्यति',    ktva:'उपविश्य',        tumun:'उपवेष्टुम्'},
+  {present:'उत्तिष्ठति',meaning:'Stand up',past:'उत्थितवान्',  future:'उत्थास्यति',     ktva:'उत्थाय',         tumun:'उत्थातुम्'},
+  {present:'खादति',  meaning:'Eat',       past:'खादितवान्',     future:'खादिष्यति',      ktva:'खादित्वा',       tumun:'खादितुम्'},
+  {present:'पिबति',  meaning:'Drink',     past:'पीतवान्',       future:'पास्यति',         ktva:'पीत्वा',         tumun:'पातुम्'},
+  {present:'पठति',   meaning:'Read',      past:'पठितवान्',      future:'पठिष्यति',       ktva:'पठित्वा',        tumun:'पठितुम्'},
+  {present:'लिखति',  meaning:'Write',     past:'लिखितवान्',     future:'लेखिष्यति',      ktva:'लिखित्वा',       tumun:'लेखितुम्'},
+  {present:'वदति',   meaning:'Speak',     past:'उक्तवान्',      future:'वदिष्यति',       ktva:'उक्त्वा',        tumun:'वक्तुम्'},
+  {present:'शृणोति', meaning:'Listen',    past:'श्रुतवान्',     future:'श्रोष्यति',      ktva:'श्रुत्वा',       tumun:'श्रोतुम्'},
+  {present:'पश्यति', meaning:'See',       past:'दृष्टवान्',     future:'द्रक्ष्यति',     ktva:'दृष्ट्वा',       tumun:'द्रष्टुम्'},
+  {present:'चिन्तयति',meaning:'Think',   past:'चिन्तितवान्',   future:'चिन्तयिष्यति',  ktva:'चिन्तयित्वा',    tumun:'चिन्तयितुम्'},
+  {present:'पृच्छति',meaning:'Ask',       past:'पृष्टवान्',     future:'प्रक्ष्यति',     ktva:'पृष्ट्वा',       tumun:'प्रष्टुम्'},
+  {present:'ददाति',  meaning:'Give',      past:'दत्तवान्',      future:'दास्यति',         ktva:'दत्वा',          tumun:'दातुम्'},
+  {present:'स्वीकरोति',meaning:'Take',   past:'स्वीकृतवान्',   future:'स्वीकरिष्यति',  ktva:'स्वीकृत्य',      tumun:'स्वीकर्तुम्'},
+  {present:'चलति',   meaning:'Walk',      past:'चलितवान्',      future:'चलिष्यति',       ktva:'चलित्वा',        tumun:'चलितुम्'},
+  {present:'धावति',  meaning:'Run',       past:'धावितवान्',     future:'धाविष्यति',      ktva:'धावित्वा',       tumun:'धावितुम्'},
+  {present:'गायति',  meaning:'Sing',      past:'गीतवान्',       future:'गास्यति',         ktva:'गीत्वा',         tumun:'गातुम्'},
+  {present:'नृत्यति',meaning:'Dance',     past:'नृत्तवान्',     future:'नर्तिष्यति',     ktva:'नर्तित्वा',      tumun:'नर्तितुम्'},
+  {present:'क्रीडति',meaning:'Play',      past:'क्रीडितवान्',   future:'क्रीडिष्यति',   ktva:'क्रीडित्वा',     tumun:'क्रीडितुम्'},
+  {present:'पचति',   meaning:'Cook',      past:'पक्ववान्',      future:'पक्ष्यति',        ktva:'पक्त्वा',        tumun:'पक्तुम्'},
+  {present:'रोदिति', meaning:'Cry',       past:'रुदितवान्',     future:'रोदिष्यति',      ktva:'रुदित्वा',       tumun:'रोदितुम्'},
+  {present:'हसति',   meaning:'Laugh',     past:'हसितवान्',      future:'हसिष्यति',       ktva:'हसित्वा',        tumun:'हसितुम्'},
+  {present:'नयति',   meaning:'Carry',     past:'नीतवान्',       future:'नेष्यति',         ktva:'नीत्वा',         tumun:'नेतुम्'},
+  {present:'आनयति',  meaning:'Bring',     past:'आनीतवान्',      future:'आनेष्यति',       ktva:'आनीय',           tumun:'आनेतुम्'},
+  {present:'स्मरति', meaning:'Remember',  past:'स्मृतवान्',     future:'स्मरिष्यति',     ktva:'स्मृत्वा',       tumun:'स्मर्तुम्'},
+  {present:'विस्मरति',meaning:'Forget',   past:'विस्मृतवान्',   future:'विस्मरिष्यति',  ktva:'विस्मृत्य',      tumun:'विस्मर्तुम्'},
+  {present:'क्रीणाति',meaning:'Buy',      past:'क्रीतवान्',     future:'क्रेष्यति',      ktva:'क्रीत्वा',       tumun:'क्रेतुम्'},
+  {present:'प्रेषयति',meaning:'Send',     past:'प्रेषितवान्',   future:'प्रेष्यति',      ktva:'प्रेषयित्वा',    tumun:'प्रेषयितुम्'},
+  {present:'प्राप्नोति',meaning:'Receive',past:'प्राप्तवान्',   future:'प्राप्स्यति',    ktva:'प्राप्य',        tumun:'प्राप्तुम्'},
+  {present:'पतति',   meaning:'Fall',      past:'पतितवान्',      future:'पतिष्यति',       ktva:'पतित्वा',        tumun:'पतितुम्'},
+  {present:'तरति',   meaning:'Swim',      past:'तरितवान्',      future:'तरिष्यति',       ktva:'तीर्त्वा',       tumun:'तरितुम्'},
+  {present:'मिलति',  meaning:'Meet',      past:'मिलितवान्',     future:'मेलिष्यति',      ktva:'मिलित्वा',       tumun:'मेलितुम्'},
+  {present:'जानाति', meaning:'Know',      past:'ज्ञातवान्',     future:'ज्ञास्यति',      ktva:'ज्ञात्वा',       tumun:'ज्ञातुम्'},
+  {present:'त्यजति', meaning:'Give up',   past:'त्यक्तवान्',    future:'त्यक्ष्यति',     ktva:'त्यक्त्वा',      tumun:'त्यक्तुम्'},
+  {present:'गृह्णाति',meaning:'Hold',     past:'गृहीतवान्',     future:'ग्रहीष्यति',     ktva:'गृहीत्वा',       tumun:'ग्रहीतुम्'},
+  {present:'धरति',   meaning:'Wear',      past:'धृतवान्',       future:'धरिष्यति',       ktva:'धृत्वा',         tumun:'धर्तुम्'},
+  {present:'वसति',   meaning:'Live',      past:'उषितवान्',      future:'वत्स्यति',        ktva:'उषित्वा',        tumun:'वस्तुम्'},
+  {present:'नमति',   meaning:'Pray',      past:'नतवान्',        future:'नंस्यति',         ktva:'नत्वा',          tumun:'नन्तुम्'},
+  {present:'जपति',   meaning:'Meditate',  past:'जपितवान्',      future:'जपिष्यति',       ktva:'जपित्वा',        tumun:'जपितुम्'},
+  {present:'करोति',  meaning:'Do',        past:'कृतवान्',       future:'करिष्यति',       ktva:'कृत्वा',         tumun:'कर्तुम्'},
+  {present:'पूजयति', meaning:'Worship',   past:'पूजितवान्',     future:'पूजयिष्यति',    ktva:'पूजयित्वा',      tumun:'पूजयितुम्'},
+];
+
+const TENSE_TYPES = [
+  {tense:'भूतकाले',      tenseEn:'(past tense)',     key:'past',   hint:'Convert to past tense'},
+  {tense:'भविष्यत्काले', tenseEn:'(future tense)',   key:'future', hint:'Convert to future tense'},
+  {tense:'क्त्वा / ल्यप्',tenseEn:'(having done…)',  key:'ktva',   hint:'Give the क्त्वा form'},
+  {tense:'तुमुन्',       tenseEn:'(in order to…)',   key:'tumun',  hint:'Give the तुमुन् form'},
+];
+
+function shuffle(arr){ return [...arr].sort(()=>Math.random()-0.5); }
+function pickQuestions(){
+  return shuffle(VERB_BANK).slice(0,5).map(v=>{
+    const t=TENSE_TYPES[Math.floor(Math.random()*TENSE_TYPES.length)];
+    return {verb:v.present, meaning:v.meaning, tense:t.tense, tenseEn:t.tenseEn, answer:v[t.key], hint:v.meaning+' → '+t.hint};
+  });
+}
+
+const DEF_S={lives:3,attempts:3,speed:4,enemy:1};
+const COINS_NEEDED=6;
+function load(){try{const s=localStorage.getItem('samR4');if(s)return JSON.parse(s);}catch(e){}return{s:{...DEF_S}};}
+function save(d){localStorage.setItem('samR4',JSON.stringify(d));}
+let AD=load(), S=AD.s;
+let CP=pickQuestions();
+
+// ── TABS ──────────────────────────────────────────────────────
+function switchTab(n){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('nav .tabs button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(n+'-view').classList.add('active');
+  ['game','editor','about'].forEach((x,i)=>{if(x===n)document.querySelectorAll('nav .tabs button')[i].classList.add('active');});
+  if(n==='editor')buildEditor();
+}
+
+// ── EDITOR ────────────────────────────────────────────────────
+function buildEditor(){
+  const c=document.getElementById('cpcards'); c.innerHTML='';
+  const t=document.createElement('div'); t.style.cssText='overflow-x:auto;';
+  t.innerHTML=`<p style="color:#d4a054;font-size:7px;margin-bottom:10px;">${VERB_BANK.length} verbs — 5 picked randomly each game.</p>
+  <table style="width:100%;border-collapse:collapse;font-size:7px;color:#f5f0dc;">
+    <tr style="background:#3a1f0a;color:#d4a054;">
+      <th style="padding:5px 8px;border:1px solid #5c3317;">Meaning</th>
+      <th style="padding:5px 8px;border:1px solid #5c3317;">Present</th>
+      <th style="padding:5px 8px;border:1px solid #5c3317;">Past</th>
+      <th style="padding:5px 8px;border:1px solid #5c3317;">Future</th>
+      <th style="padding:5px 8px;border:1px solid #5c3317;">क्त्वा</th>
+      <th style="padding:5px 8px;border:1px solid #5c3317;">तुमुन्</th>
+    </tr>
+    ${VERB_BANK.map((v,i)=>`<tr style="background:${i%2===0?'#1a0c04':'#2a1505'}">
+      <td style="padding:4px 8px;border:1px solid #3a1f0a;color:#d4a054;">${v.meaning}</td>
+      <td style="padding:4px 8px;border:1px solid #3a1f0a;">${v.present}</td>
+      <td style="padding:4px 8px;border:1px solid #3a1f0a;">${v.past}</td>
+      <td style="padding:4px 8px;border:1px solid #3a1f0a;">${v.future}</td>
+      <td style="padding:4px 8px;border:1px solid #3a1f0a;">${v.ktva}</td>
+      <td style="padding:4px 8px;border:1px solid #3a1f0a;">${v.tumun}</td>
+    </tr>`).join('')}
+  </table>`;
+  c.appendChild(t);
+  document.getElementById('sl').value=S.lives;
+  document.getElementById('sa').value=S.attempts;
+  document.getElementById('ss').value=S.speed;
+  document.getElementById('se').value=S.enemy;
+}
+function saveEdits(){
+  S.lives=parseInt(document.getElementById('sl').value);
+  S.attempts=parseInt(document.getElementById('sa').value);
+  S.speed=parseFloat(document.getElementById('ss').value);
+  S.enemy=parseFloat(document.getElementById('se').value);
+  save({s:S});
+  const m=document.getElementById('smsg');m.classList.add('show');setTimeout(()=>m.classList.remove('show'),2000);
+}
+function resetDefaults(){
+  if(!confirm('Reset settings to defaults?'))return;
+  S={...DEF_S};save({s:S});buildEditor();
+}
+
+// ── CANVAS / THEMES ──────────────────────────────────────────
+const canvas=document.getElementById('c'), ctx=canvas.getContext('2d');
+let W=0,H=0;
+function resize(){
+  const wrap=document.getElementById('game-wrap');
+  W=canvas.width=wrap.clientWidth||window.innerWidth;
+  H=canvas.height=wrap.clientHeight||(window.innerHeight-44);
+}
+window.addEventListener('resize',()=>{resize();if(started)buildLevel();});
+
+const THEMES=[
+  {sky:'#5ba3d9',cloud:'#fff',gTop:'#5ab050',gBot:'#6b3d12',bTop:'#8b5e3c',bBot:'#5c3317'},
+  {sky:'#87ceeb',cloud:'#fff',gTop:'#60b858',gBot:'#7a4820',bTop:'#a06828',bBot:'#7a4820'},
+  {sky:'#f4c040',cloud:'#fff8cc',gTop:'#b8a040',gBot:'#7a4820',bTop:'#c09028',bBot:'#7a4820'},
+  {sky:'#c8e8f8',cloud:'#fff',gTop:'#55b050',gBot:'#6b3d12',bTop:'#8b5e3c',bBot:'#5c3317'},
+  {sky:'#d8b0f0',cloud:'#f0e0ff',gTop:'#7060a0',gBot:'#40205a',bTop:'#8060b0',bBot:'#40205a'},
+];
+
+const GH=56,GRAV=0.52,JUMP=-12.5;
+
+// ── STATE ────────────────────────────────────────────────────
+let started=false,curLv=0,lives=3,cpOpen=false,cpDone=false,attempts=0;
+let coinsGot=0,allCoinsGot=false;
+let camX=0,LW=0,groundY=0;
+let player,plats,flag,coins,enemies,spikes,bombs,clouds,covers;
+let aF=0,aT=0;
+const keys={};
+
+// ── BUILD LEVEL ──────────────────────────────────────────────
+function buildLevel(){
+  LW=W*5.2; groundY=H-GH;
+  coinsGot=0;cpOpen=false;cpDone=false;camX=0;allCoinsGot=false;covers=[];
+  player={x:80,y:groundY-44,w:24,h:44,vx:0,vy:0,onGround:false,facing:1};
+
+  plats=[{x:0,y:groundY,w:LW,h:GH,isGround:true}];
+  const numP=7+curLv, seg=LW/(numP+1);
+  for(let i=0;i<numP;i++){
+    const px=seg*(i+0.55)+(Math.random()-0.5)*70;
+    const py=groundY-65-Math.random()*80;
+    const pw=85+Math.random()*65;
+    plats.push({x:px,y:py,w:pw,h:14});
+    if(py<groundY-110) plats.push({x:px+20,y:py+62,w:50,h:14});
+  }
+
+  spikes=[];const SW=32,SH=28;
+  const spikeFracs=[0.15,0.28,0.42,0.56,0.70,0.83];
+  let placed=0;
+  for(const frac of spikeFracs){
+    if(placed>=2+curLv) break;
+    if(Math.random()<0.25) continue;
+    spikes.push({x:LW*frac+(Math.random()-0.5)*35,y:groundY-SH,w:SW,h:SH});
+    placed++;
+  }
+
+  enemies=[];
+  const numE=2+curLv;
+  const coinCarriers=curLv>=2?Math.min(curLv-1,3):0;
+  for(let i=0;i<numE;i++){
+    const ex=350+i*(LW/(numE+1));
+    enemies.push({x:ex,y:groundY-34,w:30,h:34,vx:(0.8+curLv*0.3)*S.enemy,dir:1,startX:ex,range:170,alive:true,hasCoin:i<coinCarriers});
+  }
+
+  coins=[];
+  const totalCC=enemies.filter(e=>e.hasCoin).length;
+  const mapNeed=COINS_NEEDED-totalCC;
+  let placed2=0;
+  for(const p of plats){
+    if(p.isGround||placed2>=mapNeed+2) continue;
+    const cx=p.x+p.w/2,cy=p.y-22;
+    if(!spikes.some(sp=>Math.abs(sp.x+SW/2-cx)<SW+8)){
+      coins.push({x:cx,y:cy,got:false,bob:Math.random()*Math.PI*2});placed2++;
+    }
+  }
+  for(let i=0;placed2<mapNeed+2;i++){
+    const cx=LW*0.08+i*(LW*0.18);
+    if(cx>LW) break;
+    if(!spikes.some(sp=>Math.abs(sp.x+SW/2-cx)<55)){
+      coins.push({x:cx,y:groundY-30,got:false,bob:Math.random()*Math.PI*2});placed2++;
+    }
+  }
+
+  bombs=[];
+  const numC=curLv<2?1:curLv<4?2:3;
+  for(let ci=0;ci<numC;ci++){
+    const cx=LW*(0.65+ci*0.15);
+    bombs.push({cannon:{x:cx,y:groundY-36,w:50,h:36},balls:[],timer:ci*40,fireRate:Math.max(55,110-curLv*15),shotsFired:0,maxShots:20,dir:'left'});
+  }
+  const numUp=1+curLv;
+  for(let i=0;i<numUp;i++){
+    const cx=LW*(0.25+i*(0.45/numUp));
+    bombs.push({cannon:{x:cx,y:groundY-28,w:28,h:28},balls:[],timer:i*60,fireRate:Math.max(60,130-curLv*15),shotsFired:0,maxShots:20,dir:'up'});
+  }
+
+  flag={x:LW-170,y:groundY-110,w:16,h:110,glow:0};
+  clouds=[];
+  for(let i=0;i<8;i++) clouds.push({x:Math.random()*LW,y:15+Math.random()*(H*0.4),w:65+Math.random()*85,h:28+Math.random()*20,spd:0.3+Math.random()*0.3});
+}
+
+// ── GAME FLOW ────────────────────────────────────────────────
+function startGame(){
+  document.getElementById('start-screen').classList.remove('show');
+  CP=pickQuestions();started=true;curLv=0;lives=S.lives;
+  resize();buildLevel();updateHUD();
+  banner('LEVEL 1 — Collect all coins!',2200);
+  document.getElementById('c').focus();
+  requestAnimationFrame(loop);
+}
+function resetGame(){
+  document.getElementById('win-screen').classList.remove('show');
+  CP=pickQuestions();curLv=0;lives=S.lives;buildLevel();updateHUD();
+  banner('LEVEL 1 — Collect all coins!',2200);
+}
+function updateHUD(){
+  document.getElementById('hud-level').textContent='Lv '+(curLv+1)+'/5';
+  document.getElementById('hud-coins').textContent='coins: '+coinsGot+'/'+COINS_NEEDED+(cpDone?' ✓':'');
+  document.getElementById('hud-lives').textContent='';
+}
+function banner(t,d){
+  const b=document.getElementById('level-banner');
+  b.textContent=t;b.style.opacity='1';
+  setTimeout(()=>{b.style.opacity='0';},d);
+}
+function loseLife(){buildLevel();banner('Try again!',1800);updateHUD();}
+function toggleInfo(){
+  const m=document.getElementById('info-modal');
+  m.style.display=m.style.display==='flex'?'none':'flex';
+}
+function openCP(){
+  if(cpDone)return;
+  cpOpen=true;attempts=0;
+  const cp=CP[curLv];
+  document.getElementById('mverb').textContent=cp.verb;
+  document.getElementById('mtense').textContent=cp.tense+' '+cp.tenseEn;
+  document.getElementById('mfb').textContent='';
+  document.getElementById('mins').value='';
+  document.getElementById('cp-modal').classList.add('show');
+  setTimeout(()=>{const i=document.getElementById('mins');i.focus();i.click();},150);
+}
+function checkAnswer(){
+  const cp=CP[curLv],val=document.getElementById('mins').value.trim();
+  const fb=document.getElementById('mfb');
+  if(val===cp.answer){
+    fb.className='fb fg';fb.textContent='✓ सुन्दरम्! Correct!';cpDone=true;
+    setTimeout(()=>{
+      document.getElementById('cp-modal').classList.remove('show');cpOpen=false;
+      if(curLv<CP.length-1){curLv++;buildLevel();updateHUD();banner('LEVEL '+(curLv+1)+' — Collect all coins!',2200);}
+      else document.getElementById('win-screen').classList.add('show');
+    },1200);
+  } else {
+    attempts++;fb.className='fb fr';
+    if(attempts>=S.attempts){
+      fb.textContent='✗ Answer: '+cp.answer;
+      setTimeout(()=>{document.getElementById('mins').value='';fb.textContent='Try again!';fb.className='fb';},2200);
+    } else {
+      fb.textContent='✗ Not quite! ('+(S.attempts-attempts)+' tries left)';
+    }
+    document.getElementById('mins').value='';
+  }
+}
+
+// ── UPDATE ───────────────────────────────────────────────────
+function update(){
+  if(!started||cpOpen)return;
+  aT++;if(aT>7){aT=0;aF=(aF+1)%4;}
+  const spd=S.speed;
+  if(keys['ArrowLeft']||keys['KeyA']){player.vx=-spd;player.facing=-1;}
+  else if(keys['ArrowRight']||keys['KeyD']){player.vx=spd;player.facing=1;}
+  else{player.vx*=0.7;if(Math.abs(player.vx)<0.3)player.vx=0;}
+  player.vy+=GRAV;
+  player.x=Math.max(0,player.x+player.vx);
+  player.y+=player.vy;
+  player.onGround=false;
+  if(player.x===0)player.vx=0;
+  for(const p of plats){
+    const inX=player.x+player.w>p.x&&player.x<p.x+p.w;
+    const wasAbove=player.y+player.h-player.vy<=p.y+2;
+    const nowBelow=player.y+player.h>=p.y;
+    if(inX&&wasAbove&&nowBelow&&player.vy>=0){player.y=p.y-player.h;player.vy=0;player.onGround=true;}
+  }
+  if(player.y>H+60){loseLife();return;}
+  for(const c of coins){
+    c.bob+=0.07;
+    if(c.dropping){c.dropVy+=0.4;c.y+=c.dropVy;if(c.y>=groundY-20){c.y=groundY-30;c.dropping=false;c.dropVy=0;}}
+    if(!c.got&&player.x+player.w>c.x-10&&player.x<c.x+10&&player.y+player.h>c.y-10&&player.y<c.y+10){c.got=true;coinsGot++;updateHUD();}
+  }
+  flag.glow+=0.06;
+  allCoinsGot=coins.every(c=>c.got)&&!enemies.some(e=>e.alive&&e.hasCoin);
+  if(allCoinsGot&&!cpDone){
+    if(player.x+player.w>flag.x&&player.x<flag.x+flag.w&&player.y+player.h>flag.y&&player.y<flag.y+flag.h) openCP();
+  }
+  for(const e of enemies){
+    if(!e.alive)continue;
+    e.x+=e.vx*e.dir;
+    if(e.x>e.startX+e.range||e.x<e.startX-e.range)e.dir*=-1;
+    const hit=player.x+player.w>e.x&&player.x<e.x+e.w&&player.y+player.h>e.y&&player.y<e.y+e.h;
+    if(hit){
+      if(player.vy>2&&player.y+player.h<e.y+e.h*0.55){
+        e.alive=false;player.vy=-8;
+        if(e.hasCoin) coins.push({x:e.x+e.w/2,y:e.y-10,got:false,bob:0,dropping:true,dropVy:-4});
+      } else {loseLife();return;}
+    }
+  }
+  for(const sp of spikes){
+    if(player.x+player.w>sp.x+3&&player.x<sp.x+sp.w-3&&player.y+player.h>sp.y+6&&player.y<sp.y+sp.h){loseLife();return;}
+  }
+  for(const cannon of bombs){
+    cannon.timer++;
+    if(cannon.shotsFired<cannon.maxShots&&cannon.timer>=cannon.fireRate){
+      cannon.timer=0;cannon.shotsFired++;
+      const isUp=cannon.dir==='up';
+      cannon.balls.push({
+        x:isUp?cannon.cannon.x+cannon.cannon.w/2:cannon.cannon.x,
+        y:isUp?cannon.cannon.y:cannon.cannon.y+cannon.cannon.h/2,
+        vx:isUp?0:-(4+curLv*0.4),vy:isUp?-(6+curLv*0.4):0,r:7,
+        startX:isUp?cannon.cannon.x+cannon.cannon.w/2:cannon.cannon.x,maxRange:260
+      });
+    }
+    cannon.balls=cannon.balls.filter(b=>{
+      b.x+=b.vx;b.y+=b.vy;
+      if(Math.abs(b.x-b.startX)>b.maxRange||b.y<-40||b.y>H+20)return false;
+      const dx=player.x+player.w/2-b.x,dy=player.y+player.h/2-b.y;
+      if(Math.sqrt(dx*dx+dy*dy)<b.r+12){loseLife();return false;}
+      return true;
+    });
+  }
+  camX+=(player.x-W*0.3-camX)*0.1;
+  camX=Math.max(0,Math.min(camX,LW-W));
+  for(const cl of clouds){cl.x-=cl.spd;if(cl.x+cl.w<0)cl.x=LW;}
+}
+
+// ── DRAW HELPERS ─────────────────────────────────────────────
+function pixCloud(x,y,w,h,col){
+  const u=Math.round(h/3);ctx.fillStyle=col;
+  ctx.fillRect(x,y+u*2,w,u);ctx.fillRect(x+w*.1,y+u,w*0.55,u*2);ctx.fillRect(x+w*.3,y,w*0.5,h);
+}
+function drawGround(p,th){
+  const px=p.x-camX;if(px+p.w<0||px>W)return;
+  ctx.fillStyle=th.gTop;ctx.fillRect(px,p.y,p.w,10);
+  ctx.fillStyle=th.gBot;ctx.fillRect(px,p.y+10,p.w,p.h-10);
+  ctx.fillStyle='rgba(0,0,0,0.1)';
+  for(let bx=Math.max(px,0);bx<Math.min(px+p.w,W);bx+=32)ctx.fillRect(bx,p.y+10,2,p.h-10);
+  for(let by=p.y+20;by<p.y+p.h;by+=16)ctx.fillRect(Math.max(px,0),by,Math.min(p.w,W-Math.max(px,0)),2);
+}
+function drawBrick(p,th){
+  const px=p.x-camX;if(px+p.w<0||px>W)return;
+  ctx.fillStyle=th.bBot;ctx.fillRect(px,p.y,p.w,p.h);
+  ctx.fillStyle=th.bTop;ctx.fillRect(px,p.y,p.w,4);
+  ctx.fillStyle='rgba(0,0,0,0.15)';
+  for(let bx=px;bx<px+p.w;bx+=20)ctx.fillRect(bx,p.y,1,p.h);
+  ctx.fillRect(px,p.y+p.h/2,p.w,1);
+}
+function drawSpike(sp){
+  const sx=sp.x-camX;if(sx+sp.w<0||sx>W)return;
+  const teeth=4,tw=sp.w/teeth,th=sp.h;
+  ctx.fillStyle='rgba(0,0,0,0.15)';ctx.fillRect(sx,sp.y+th-3,sp.w,4);
+  for(let i=0;i<teeth;i++){
+    const tx=sx+i*tw;
+    ctx.fillStyle='#cdd5de';ctx.beginPath();ctx.moveTo(tx,sp.y+th);ctx.lineTo(tx+tw/2,sp.y);ctx.lineTo(tx+tw,sp.y+th);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.beginPath();ctx.moveTo(tx,sp.y+th);ctx.lineTo(tx+tw/2,sp.y);ctx.lineTo(tx+tw/2,sp.y+th);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#445058';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(tx,sp.y+th);ctx.lineTo(tx+tw/2,sp.y);ctx.lineTo(tx+tw,sp.y+th);ctx.closePath();ctx.stroke();
+  }
+}
+function drawCannon(cannon){
+  const c=cannon.cannon,cx=Math.round(c.x-camX),cy=Math.round(c.y);
+  if(cx+c.w<-20||cx>W+20)return;
+  function dp(col,x,y,w,h){ctx.fillStyle=col;ctx.fillRect(x,y,w,h);}
+  if(cannon.dir==='up'){
+    dp('#2a1800',cx,cy+16,28,12);dp('#3a2010',cx+2,cy+16,24,4);
+    dp('#444',cx+8,cy,12,18);dp('#666',cx+10,cy,4,18);
+    dp('#222',cx+6,cy-4,16,6);dp('#555',cx+6,cy-4,16,3);
+    if(cannon.timer<14){const a=(14-cannon.timer)/14*0.5;ctx.fillStyle=`rgba(210,210,210,${a})`;ctx.fillRect(cx+8,cy-8-cannon.timer,12,8);}
+  } else {
+    dp('#2a1800',cx,cy+20,50,10);dp('#3a2010',cx+2,cy+20,46,4);
+    dp('#5c3317',cx+2,cy+28,12,8);dp('#3a1f0a',cx+4,cy+28,8,8);
+    dp('#5c3317',cx+36,cy+28,12,8);dp('#3a1f0a',cx+38,cy+28,8,8);
+    dp('#666',cx+10,cy+4,30,18);dp('#888',cx+12,cy+4,14,6);dp('#444',cx+10,cy+4,30,3);
+    dp('#555',cx-16,cy+8,28,12);dp('#777',cx-14,cy+8,10,4);
+    dp('#333',cx-20,cy+6,8,16);dp('#555',cx-20,cy+6,8,4);
+    dp('#333',cx+6,cy+6,4,16);dp('#333',cx+18,cy+6,4,16);
+    if(cannon.timer<14){const a=(14-cannon.timer)/14*0.55;ctx.fillStyle=`rgba(210,210,210,${a})`;ctx.fillRect(cx-28,cy+10,14,10);}
+  }
+  for(const b of cannon.balls){
+    const bx=Math.round(b.x-camX),by=Math.round(b.y);
+    if(bx<-20||bx>W+20||by<-30)continue;
+    const P=4;
+    dp('#111',bx-P,by-P,P,P);dp('#333',bx,by-P,P,P);dp('#111',bx+P,by-P,P,P);
+    dp('#333',bx-P,by,P,P);dp('#555',bx,by,P,P);dp('#222',bx+P,by,P,P);
+    dp('#111',bx-P,by+P,P,P);dp('#222',bx,by+P,P,P);dp('#111',bx+P,by+P,P,P);
+  }
+}
+function drawFlag(){
+  const fx=flag.x-camX,fy=flag.y;if(fx<-60||fx>W+60)return;
+  if(allCoinsGot&&!cpDone){
+    const pulse=0.3+0.25*Math.sin(flag.glow*3);
+    ctx.fillStyle=`rgba(255,210,0,${pulse})`;ctx.beginPath();ctx.arc(fx+8,fy+flag.h*0.5,44,0,Math.PI*2);ctx.fill();
+  }
+  ctx.fillStyle='#5c3317';ctx.fillRect(fx+5,fy,5,flag.h);
+  if(allCoinsGot){
+    const wave=Math.sin(flag.glow)*5;
+    ctx.fillStyle=cpDone?'#4caf50':'#f0c820';
+    ctx.beginPath();ctx.moveTo(fx+10,fy);ctx.lineTo(fx+10+42+wave,fy+13);ctx.lineTo(fx+10,fy+26);ctx.closePath();ctx.fill();
+    if(cpDone){ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✓',fx+26,fy+13);}
+    else{ctx.fillStyle='#fff';ctx.font='bold 6px Courier New';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText('ENTER',fx+8,fy+flag.h+3);}
+  } else {
+    const rem=coins.filter(c=>!c.got).length+enemies.filter(e=>e.alive&&e.hasCoin).length;
+    ctx.fillStyle='rgba(140,140,140,0.55)';
+    ctx.beginPath();ctx.moveTo(fx+10,fy);ctx.lineTo(fx+10+38,fy+13);ctx.lineTo(fx+10,fy+26);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 7px Courier New';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(rem+' left',fx+26,fy+13);
+  }
+}
+function drawEnemy(e){
+  const ex=Math.round(e.x-camX),ey=Math.round(e.y);
+  if(ex<-40||ex>W+40)return;
+  ctx.fillStyle='rgba(0,0,0,0.18)';ctx.fillRect(ex+2,ey+e.h,e.w-4,4);
+  ctx.fillStyle='#2050c8';ctx.fillRect(ex,ey,e.w,e.h);
+  ctx.fillStyle='#1030a0';ctx.fillRect(ex+2,ey,e.w-4,Math.round(e.h*0.4));
+  ctx.fillStyle='#4070e0';ctx.fillRect(ex+4,ey+14,8,4);
+  ctx.fillStyle='#1840a8';ctx.fillRect(ex,ey+e.h-8,10,8);ctx.fillRect(ex+e.w-10,ey+e.h-8,10,8);
+  ctx.fillStyle='#fff';ctx.fillRect(ex+4,ey+6,7,7);ctx.fillRect(ex+e.w-11,ey+6,7,7);
+  ctx.fillStyle='#000';ctx.fillRect(ex+6,ey+8,3,4);ctx.fillRect(ex+e.w-9,ey+8,3,4);
+  if(e.hasCoin){
+    ctx.fillStyle='#ff2020';ctx.font='bold 14px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('★',ex+e.w/2,ey-10);ctx.strokeStyle='#880000';ctx.lineWidth=2;ctx.strokeText('★',ex+e.w/2,ey-10);
+  }
+}
+
+// ── CHARACTER SYSTEM ─────────────────────────────────────────
+let selectedChar=0;
+function selectChar(i){
+  selectedChar=i;
+  document.querySelectorAll('.char-card').forEach((c,idx)=>c.classList.toggle('active',idx===i));
+}
+function drawPreviews(){
+  for(let i=0;i<4;i++){
+    const cv=document.getElementById('cp'+i);if(!cv)return;
+    const c=cv.getContext('2d');c.clearRect(0,0,48,64);drawCharOn(c,4,2,i);
+  }
+}
+function drawCharOn(c,ox,oy,charIdx){
+  const P=4;
+  function dp(col,x,y,w,h){c.fillStyle=col;c.fillRect(ox+x,oy+y,(w||P),(h||P));}
+  function row(r,col,c0,c1){dp(col,c0*P,r*P,(c1-c0+1)*P,P);}
+
+  if(charIdx===0){
+    // Henry — BALD, yellow skin, blue shirt, navy pants
+    dp('#f5c87a',1*P,0,P*4,P);row(1,'#f5c87a',0,5);
+    for(let r=2;r<=4;r++)row(r,'#f5c87a',0,5);
+    dp('#1a0800',1*P,3*P,P,P);dp('#1a0800',4*P,3*P,P,P);
+    for(let r=5;r<=7;r++)row(r,'#1e4fc0',0,5);
+    row(8,'#5c3317',0,5);dp('#c8a020',2*P,8*P,P*2,P);
+    dp('#1a1a3a',0,9*P,P*2,P*2);dp('#1a1a3a',4*P,9*P,P*2,P*2);
+    for(let x=0;x<6;x++)dp('#1a0a00',x*P,11*P,P,P);
+
+  } else if(charIdx===1){
+    // Maya — red outfit, goggles ON HEAD, dark skin, olive pants
+    row(0,'#2a1400',1,4);row(1,'#2a1400',0,5);
+    dp('#2a1400',0,0,P,P*2);dp('#2a1400',5*P,0,P,P*2);
+    // goggles on top of hair
+    dp('#5c3317',0,0,P*6,P*2);
+    dp('#e87820',P,0,P*2,P*2);dp('#e87820',3*P,0,P*2,P*2);
+    dp('#fff',P+1,1,P-2,P-2);dp('#fff',3*P+1,1,P-2,P-2);
+    for(let r=2;r<=4;r++)row(r,'#c68642',0,5);
+    dp('#1a0800',1*P,3*P,P,P);dp('#1a0800',4*P,3*P,P,P);
+    for(let r=5;r<=7;r++)row(r,'#c82020',0,5);
+    dp('#fff',2*P,5*P,P,P);dp('#fff',3*P,5*P,P,P);
+    row(8,'#2a1400',0,5);
+    dp('#4a5a20',0,9*P,P*2,P*2);dp('#4a5a20',4*P,9*P,P*2,P*2);
+    for(let x=0;x<6;x++)dp('#1a0a00',x*P,11*P,P,P);
+
+  } else if(charIdx===2){
+    // Leo — yellow shirt, freckles, curly brown hair, burnt orange pants
+    dp('#5c2800',0,0,P*6,P);dp('#5c2800',0,P,P*6,P);
+    dp('#5c2800',0,2*P,P,P*2);dp('#5c2800',5*P,2*P,P,P*2);
+    for(let r=2;r<=4;r++)row(r,'#fde8b0',0,5);
+    dp('#d4845a',1*P,4*P,2,2);dp('#d4845a',1*P+5,4*P,2,2);
+    dp('#d4845a',4*P,4*P,2,2);dp('#d4845a',4*P-5,4*P,2,2);
+    dp('#1a0800',1*P,3*P,P,P);dp('#1a0800',4*P,3*P,P,P);
+    for(let r=5;r<=7;r++)row(r,'#e8c020',0,5);
+    dp('#fff',2*P,5*P,P,P);dp('#fff',3*P,5*P,P,P);
+    row(8,'#5c3317',0,5);dp('#c8a020',2*P,8*P,P*2,P);
+    dp('#b05010',0,9*P,P*2,P*2);dp('#b05010',4*P,9*P,P*2,P*2);
+    for(let x=0;x<6;x++)dp('#1a0a00',x*P,11*P,P,P);
+
+  } else if(charIdx===3){
+    // Stella — blonde hair, pink outfit, UWU face, lavender pants
+    dp('#f0d020',0,0,P*6,P);dp('#f0d020',0,P,P*6,P);
+    dp('#f0d020',0,2*P,P,P*3);dp('#f0d020',5*P,2*P,P,P*3);
+    dp('#d4b010',1*P,0,P,P*2);
+    for(let r=2;r<=4;r++)row(r,'#fce8d8',0,5);
+    // UWU eyes — closed curved happy
+    dp('#1a0a00',1*P,3*P,P,2);dp('#1a0a00',2*P,3*P+2,P,2);
+    dp('#1a0a00',4*P,3*P,P,2);dp('#1a0a00',3*P,3*P+2,P,2);
+    // rosy cheeks
+    dp('rgba(255,140,140,0.6)',0,4*P,P,P);dp('rgba(255,140,140,0.6)',5*P,4*P,P,P);
+    // uwu smile
+    dp('#c86060',1*P,4*P+2,P*4,2);dp('#c86060',1*P,4*P,P,2);dp('#c86060',4*P,4*P,P,2);
+    for(let r=5;r<=7;r++)row(r,'#e040a0',0,5);
+    dp('#fff',2*P,5*P,P,P);dp('#fff',3*P,5*P,P,P);
+    dp('#ff80c0',2*P,5*P,P*2,P);
+    row(8,'#c82080',0,5);dp('#f0d020',2*P,8*P,P*2,P);
+    dp('#d8c0f0',0,9*P,P*2,P*2);dp('#d8c0f0',4*P,9*P,P*2,P*2);
+    for(let x=0;x<6;x++)dp('#c82080',x*P,11*P,P,P);
+  }
+}
+
+function drawPlayer(){
+  const px=Math.round(player.x-camX),py=Math.round(player.y);
+  ctx.save();
+  if(player.facing<0){ctx.translate(px+player.w/2,0);ctx.scale(-1,1);ctx.translate(-player.w/2,0);}
+  drawCharOn(ctx,px,py,selectedChar);
+  ctx.restore();
+}
+
+// ── DRAW FRAME ───────────────────────────────────────────────
+function draw(){
+  if(!started)return;
+  const th=THEMES[curLv];
+  ctx.fillStyle=th.sky;ctx.fillRect(0,0,W,H);
+  for(const cl of clouds)pixCloud(cl.x-camX*0.15,cl.y,cl.w,cl.h,th.cloud);
+  for(const p of plats){if(p.isGround)drawGround(p,th);else drawBrick(p,th);}
+  for(const sp of spikes)drawSpike(sp);
+  for(const c of coins){
+    if(c.got)continue;
+    const cx=Math.round(c.x-camX),cy=Math.round(c.y+Math.sin(c.bob)*4);
+    const P=4,coin=[[0,1,1,1,0],[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[0,1,1,1,0]];
+    const off=cx-P*2,offy=cy-P*2;
+    for(let r=0;r<5;r++)for(let cc=0;cc<5;cc++){
+      if(!coin[r][cc])continue;
+      ctx.fillStyle=(r<2&&cc<2)?'#ffe060':(r>2||cc>2)?'#c09010':'#f0c820';
+      ctx.fillRect(off+cc*P,offy+r*P,P,P);
+    }
+  }
+  if(started&&coinsGot<COINS_NEEDED){
+    ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(8,H-32,120,22);
+    ctx.fillStyle='#f0c820';ctx.font='bold 9px Courier New';ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.fillText('coins: '+coinsGot+'/'+COINS_NEEDED+' for flag',14,H-21);
+  }
+  for(const e of enemies)if(e.alive)drawEnemy(e);
+  for(const cannon of bombs){
+    drawCannon(cannon);
+    const cx=cannon.cannon.x-camX;
+    if(cx>W+10){
+      const alpha=Math.min(1,1-(cx-W)/300);
+      if(alpha>0&&Math.floor(Date.now()/400)%2===0){
+        ctx.save();ctx.globalAlpha=Math.max(0,alpha);
+        ctx.fillStyle='#ff4444';ctx.font='bold 13px Courier New';ctx.textAlign='right';ctx.textBaseline='middle';
+        ctx.fillText('CANNON ▶',W-8,cannon.cannon.y+cannon.cannon.h/2);
+        ctx.restore();
+      }
+    }
+  }
+  drawFlag();
+  drawPlayer();
+  const fl=50;
+  const gl=ctx.createLinearGradient(0,0,fl,0);gl.addColorStop(0,th.sky);gl.addColorStop(1,'transparent');
+  ctx.fillStyle=gl;ctx.fillRect(0,0,fl,H);
+  const gr=ctx.createLinearGradient(W-fl,0,W,0);gr.addColorStop(0,'transparent');gr.addColorStop(1,th.sky);
+  ctx.fillStyle=gr;ctx.fillRect(W-fl,0,fl,H);
+}
+
+// ── INPUT ────────────────────────────────────────────────────
+function btnDown(code){
+  keys[code]=true;
+  if((code==='Space'||code==='ArrowUp')&&player?.onGround){player.vy=JUMP;player.onGround=false;}
+}
+function btnUp(code){keys[code]=false;}
+
+window.addEventListener('keydown',e=>{
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+  if(cpOpen)return;
+  keys[e.code]=true;
+  if(['ArrowUp','Space','KeyW'].includes(e.code)&&player?.onGround){player.vy=JUMP;player.onGround=false;}
+},{passive:false});
+window.addEventListener('keyup',e=>{keys[e.code]=false;});
+window.addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);});
+document.getElementById('mins').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();checkAnswer();}e.stopPropagation();});
+document.getElementById('mins').addEventListener('keyup',e=>e.stopPropagation());
+document.getElementById('mins').addEventListener('keypress',e=>e.stopPropagation());
+
+// ── LOOP ─────────────────────────────────────────────────────
+let lastT=0;
+function loop(ts){
+  if(!started)return;
+  if(ts-lastT>15){update();draw();lastT=ts;}
+  requestAnimationFrame(loop);
+}
+
+resize();
+setTimeout(drawPreviews,100);
+</script>
+</body>
+</html>
